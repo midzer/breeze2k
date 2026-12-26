@@ -1,0 +1,43 @@
+breeze2k
+
+The code of this project is licensed under the GNU General Public License,
+version 3 only (SPDX: GPL-3.0-only). The full text is in LICENSE. There is no
+warranty.
+
+That licence does not cover the material below.
+
+Original Tempest 2000 material
+------------------------------
+Taken from https://github.com/mwenge/tempest2k, which gives no licence to reuse
+or redistribute it. The rights remain with their owners, and converting the
+files or building them into the program does not change that. Settle this before
+you distribute breeze2k as source or as a program.
+
+  assets/*.mod       music
+  assets/effects.bin sound effects
+  assets/*.cry       pictures and lettering
+  src/data/*.c       tables: webs, waves, shapes, small fonts, bonus courses
+
+"Tempest" and "Tempest 2000" are names of others. This project is not connected
+with their owners.
+
+tempest2032
+-----------
+GPL-3.0-only, Copyright (C) 2026 Tempest 2032 contributors
+https://github.com/tempest2032/tempest2032
+Some rules and the corrected colour table follow this port.
+
+Virtual Jaguar
+--------------
+GPLv3, (C) 2010 Underground Software
+The colour table in src/render/cry.c comes from its tom.c, by way of tempest2032.
+Credits there: David Raingeard (cal2), Niels Wagenaar, Caz, James Hammons.
+
+libxmp-lite
+-----------
+MIT licence, Copyright (C) 1996-2026 Claudio Matsuoka and Hipolito Carraro Jr
+In third_party/libxmp-lite; the full text is in its README.
+
+SDL2
+----
+zlib licence. Linked, not included.
