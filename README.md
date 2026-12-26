@@ -29,6 +29,26 @@ The program is a single file; all data is inside it.
 | `-DBREEZE_GLES2=ON` | OpenGL ES 2.0 instead of OpenGL 2.1 |
 | `-DBREEZE_SANITIZE=ON` | address and undefined behaviour checks, for development |
 
+### In the browser
+
+With [Emscripten](https://emscripten.org) set up in your shell:
+
+    emcmake cmake -S . -B build-web
+    cmake --build build-web -j4
+    emrun build-web/web/index.html
+
+`build-web/web` then holds the whole game: `index.html`, `index.js` and
+`index.wasm`. Opening the page straight from the disk does not work; it needs a
+web server, such as the one `emrun` starts. Any browser with WebGL 1 will do.
+
+Settings, scores and Keys stay in the browser's local storage. Command line
+options go into the address: `?arg=--level&arg=20`.
+
+Phones and tablets show arrow keys and buttons for fire, jump, superzapper and
+pause, in portrait and in landscape. Hold or tap the arrows, or slide from one to
+another; between two arrows both count. A keyboard hides them, a touch brings
+them back.
+
 ## Controls
 
 | | Keyboard | Game controller |
@@ -109,8 +129,8 @@ after any change to the rules. If you meant the change, copy the new hash from
 the test's output into `CMakeLists.txt`.
 
 The game runs at a fixed 60 ticks per second at any frame rate. The renderer
-uses only what OpenGL 2.1, OpenGL ES 2.0 and WebGL 1 have in common, with a
-browser version in mind. That version does not exist yet.
+uses only what OpenGL 2.1, OpenGL ES 2.0 and WebGL 1 have in common. What only
+the browser version needs is in `src/platform/web.c` and `web`.
 
 To make `src/data` and `assets` again (needs Python 3):
 

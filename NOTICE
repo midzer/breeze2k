@@ -25,7 +25,8 @@ tempest2032
 -----------
 GPL-3.0-only, Copyright (C) 2026 Tempest 2032 contributors
 https://github.com/tempest2032/tempest2032
-Some rules and the corrected colour table follow this port.
+Some rules, the corrected colour table and the touch keys (web/touch.js) follow
+this port.
 
 Virtual Jaguar
 --------------

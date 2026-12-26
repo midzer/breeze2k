@@ -57,12 +57,20 @@ void audio_init(void) {
     want.freq = RATE;
     want.format = AUDIO_S16SYS;
     want.channels = 2;
+#ifdef __EMSCRIPTEN__
+    want.samples = 2048; /* sound shares a thread with the game there */
+#else
     want.samples = BLOCK;
+#endif
     want.callback = callback;
     if (SDL_InitSubSystem(SDL_INIT_AUDIO) == 0)
         audio.device = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
     if (!audio.device) SDL_Log("Playing without sound: %s", SDL_GetError());
     else SDL_PauseAudioDevice(audio.device, 0);
+}
+
+void audio_pause(bool pause) {
+    if (audio.device) SDL_PauseAudioDevice(audio.device, pause);
 }
 
 static void free_player(xmp_context player) {

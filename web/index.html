@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<title>Breeze 2K</title>
+	<meta charset="utf-8">
+	<meta name="description" content="Tempest 2000 clone Breeze 2K for the web">
+	<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+	<meta name="theme-color" content="#000000">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<link rel="icon" href="data:,">
+	<style>
+	a {
+		color: #867ae0;
+		text-decoration: none;
+	}
+	a:hover {
+		text-decoration: underline;
+	}
+	body {
+		color: #ccc;
+		font-family: Monospace;
+		font-size: 16px;
+		background-color: black;
+		margin: 0;
+		overflow: hidden;
+		position: fixed;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+	}
+	/* The game follows the size the canvas gets here. */
+	canvas {
+		display: block;
+		flex: 1;
+		width: 100%;
+		min-height: 0;
+		outline: none;
+		touch-action: none;
+	}
+	@keyframes page-loader {
+		0% { transform: rotate(0deg); }
+		100% { transform: rotate(360deg); }
+	}
+	.info-overlay {
+		text-align: center;
+		position: absolute;
+		inset: 0;
+		margin: auto;
+		width: 200px;
+		height: 200px;
+		display: none;
+	}
+	#spinner {
+		border-radius: 50%;
+		width: 48px;
+		height: 48px;
+		position: absolute;
+		margin: auto;
+		inset: 0;
+		border: 2px solid #222;
+		border-left-color: #867ae0;
+		animation: page-loader 1.1s infinite linear;
+	}
+
+	/* Touch controls: beside the game's middle in landscape, below it in portrait. */
+	#touch {
+		--key: clamp(48px, 15vh, 64px);
+		--edge: 12px;
+		display: none;
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		user-select: none;
+		-webkit-user-select: none;
+		-webkit-touch-callout: none;
+	}
+	body.touch #touch {
+		display: block;
+	}
+	#touch div {
+		box-sizing: border-box;
+	}
+	#arrows, #actions, #pause {
+		position: absolute;
+		pointer-events: auto;
+		touch-action: none;
+	}
+	#arrows, #actions {
+		bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+		display: grid;
+		grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
+	}
+	#arrows {
+		left: calc(var(--edge) + env(safe-area-inset-left));
+	}
+	#actions {
+		right: calc(var(--edge) + env(safe-area-inset-right));
+		grid-template-columns: repeat(2, var(--key)) calc(var(--key) / 2);
+	}
+	.key {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin: 2px;
+		border: 1px solid #867ae0a0;
+		border-radius: 12px;
+		background: #867ae030;
+		color: #ddd;
+		font-size: 14px;
+	}
+	.key.held {
+		background: #867ae0c0;
+		color: #fff;
+	}
+	#arrows .key {
+		font-size: 22px;
+	}
+	#up { grid-area: 1 / 2; }
+	#left { grid-area: 2 / 1; }
+	#right { grid-area: 2 / 3; }
+	#down { grid-area: 3 / 2; }
+	#actions .key { border-radius: 50%; }
+	#zap { grid-area: 1 / 2 / 2 / 4; justify-self: center; width: calc(var(--key) - 4px); }
+	#jump { grid-area: 3 / 1; }
+	#fire { grid-area: 2 / 2 / 4 / 4; font-size: 18px; margin: 6px 0 2px; align-self: end; height: calc(var(--key) * 1.5); }
+	#pause {
+		top: calc(8px + env(safe-area-inset-top));
+		right: calc(var(--edge) + env(safe-area-inset-right));
+		width: 48px;
+		height: 44px;
+	}
+	body.menu #pause, body.menu #zap {
+		display: none;
+	}
+	@media (orientation: landscape) {
+		/* Smaller in menus, to keep off the text. */
+		body.menu #touch {
+			--key: 44px;
+			--edge: 8px;
+		}
+	}
+	@media (orientation: portrait) {
+		#touch {
+			--key: clamp(48px, 16vw, 64px);
+			position: relative;
+			inset: auto;
+			flex: none;
+			height: calc(var(--key) * 3 + 76px + env(safe-area-inset-bottom));
+		}
+		#pause {
+			top: 4px;
+		}
+	}
+	</style>
+</head>
+<body class="menu">
+	<!-- The game draws into this canvas -->
+	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+
+	<!-- The numbers are the BUTTON_ values in src/game/game.h; 128 pauses. -->
+	<div id="touch" aria-hidden="true">
+		<div id="arrows">
+			<div class="key" id="up" data-button="32">&#9650;&#xFE0E;</div>
+			<div class="key" id="left" data-button="1">&#9664;&#xFE0E;</div>
+			<div class="key" id="right" data-button="2">&#9654;&#xFE0E;</div>
+			<div class="key" id="down" data-button="64">&#9660;&#xFE0E;</div>
+		</div>
+		<div id="actions">
+			<div class="key" id="zap" data-button="16">Zap</div>
+			<div class="key" id="jump" data-button="8">Back</div>
+			<div class="key" id="fire" data-button="4">OK</div>
+		</div>
+		<div class="key" id="pause" data-button="128">II</div>
+	</div>
+
+	<div class="info-overlay" id="loading">
+		<div id="spinner"></div>
+		<div id="status">Downloading...</div>
+	</div>
+	<div class="info-overlay" id="select-version">
+		<a href="#" id="load">Click here to load</a><br>
+		~1.3mb
+	</div>
+
+	<script src="touch.js"></script>
+	<script>
+		var statusElement = document.getElementById('status');
+		var spinnerElement = document.getElementById('spinner');
+		var loadingElement = document.getElementById('loading');
+
+		/* The click also allows the game to make sound. */
+		document.getElementById('select-version').style.display = 'block';
+		document.getElementById('load').addEventListener('click', (ev) => {
+			ev.preventDefault();
+			document.getElementById('select-version').style.display = 'none';
+			loadingElement.style.display = 'block';
+			var s = document.createElement('script');
+			s.src = 'index.js';
+			s.onerror = () => fail('The download failed. Please reload.');
+			document.head.appendChild(s);
+		});
+
+		var fail = (text) => {
+			touchControls.stop();
+			spinnerElement.style.display = 'none';
+			loadingElement.style.display = 'block';
+			statusElement.textContent = text;
+		};
+
+		var Module = {
+			canvas: document.getElementById('canvas'),
+			/* Options as in the native version: ?arg=--level&arg=20 */
+			arguments: new URLSearchParams(location.search).getAll('arg'),
+			onRuntimeInitialized: () => {
+				loadingElement.style.display = 'none';
+				touchControls.start((buttons) => Module._web_touch(buttons));
+				window.addEventListener('pointerup', () => Module._web_resume_audio());
+			},
+			onAbort: () => fail('Sorry, the game has crashed. Please reload.'),
+			onExit: (code) => fail(code ? 'The game cannot start here. It needs WebGL.' : 'The game has ended.'),
+		};
+		Module.canvas.addEventListener('webglcontextlost', () => fail('The graphics were reset. Please reload.'));
+	</script>
+</body>
+</html>

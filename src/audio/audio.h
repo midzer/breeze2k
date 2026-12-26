@@ -14,6 +14,7 @@ typedef enum {
 
 void audio_init(void);
 void audio_shutdown(void);
+void audio_pause(bool pause);
 void audio_update(const Game *g); /* after each tick: its sounds and engine; NULL for silence */
 void audio_tune(int tune);        /* fades to another tune; repeating a call does nothing */
 int audio_level_tune(int level);

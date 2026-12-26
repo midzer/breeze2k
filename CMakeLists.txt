@@ -61,7 +61,15 @@ target_include_directories(xmp PRIVATE third_party/libxmp-lite/src
 target_compile_definitions(xmp PRIVATE LIBXMP_CORE_PLAYER LIBXMP_CORE_DISABLE_IT
                                PUBLIC LIBXMP_STATIC)
 
-find_package(SDL2 REQUIRED)
+if(EMSCRIPTEN)
+  # SDL2 comes with Emscripten, and WebGL 1 is close to OpenGL ES 2.0.
+  set(BREEZE_GLES2 ON)
+  add_library(SDL2::SDL2 INTERFACE IMPORTED)
+  target_compile_options(SDL2::SDL2 INTERFACE --use-port=sdl2)
+  target_link_options(SDL2::SDL2 INTERFACE --use-port=sdl2)
+else()
+  find_package(SDL2 REQUIRED)
+endif()
 
 add_executable(breeze2k
   src/audio/audio.c
@@ -91,11 +99,26 @@ if(BREEZE_GLES2)
   target_compile_definitions(breeze2k PRIVATE BREEZE_GLES2)
 endif()
 
+if(EMSCRIPTEN)
+  target_sources(breeze2k PRIVATE src/platform/web.c)
+  set_target_properties(breeze2k PROPERTIES OUTPUT_NAME index
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/web)
+  target_link_options(breeze2k PRIVATE -sENVIRONMENT=web --closure 1)
+  add_custom_target(web_page ALL COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${CMAKE_CURRENT_SOURCE_DIR}/web/index.html ${CMAKE_CURRENT_SOURCE_DIR}/web/touch.js
+    ${CMAKE_CURRENT_BINARY_DIR}/web)
+  add_dependencies(web_page breeze2k)
+endif()
+
 embed_assets(breeze2k beasty3.cry beasty4.cry beasty6.cry beasty7.cry beasty8.cry
   effects.bin rave4.mod tune1.mod tune3.mod tune5.mod tune7.mod tune12.mod tune13.mod)
 
 include(CTest)
 if(BUILD_TESTING)
+  if(EMSCRIPTEN) # the tests run in Node.js, and read files
+    add_link_options(-sNODERAWFS=1 -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1MB
+                     -sENVIRONMENT=node)
+  endif()
   add_executable(test_timestep tests/test_timestep.c src/platform/timestep.c)
   target_link_libraries(test_timestep PRIVATE breeze_options)
   add_test(NAME timestep COMMAND test_timestep)

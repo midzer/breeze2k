@@ -64,6 +64,7 @@ typedef struct {
 
     bool changed; /* the store needs saving; whoever does so clears this */
     bool quit;
+    bool no_quit; /* there is nothing to quit to, as in a browser */
 } Front;
 
 void front_init(Front *f); /* the store must be loaded */

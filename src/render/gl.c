@@ -21,7 +21,12 @@ bool gl_load(void) {
 
 static GLuint compile(GLenum type, const char *source) {
 #ifdef BREEZE_GLES2
-    const char *header = "#version 100\nprecision mediump float;\n";
+    const char *header = "#version 100\n"
+                         "#ifdef GL_FRAGMENT_PRECISION_HIGH\n" /* medium cannot address the atlas */
+                         "precision highp float;\n"
+                         "#else\n"
+                         "precision mediump float;\n"
+                         "#endif\n";
 #else
     const char *header = "#version 120\n#define highp\n#define mediump\n#define lowp\n";
 #endif

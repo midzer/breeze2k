@@ -10,7 +10,10 @@ static const Item WELCOME[] = {ITEM_START,      ITEM_WEB,        ITEM_PLAYER,
 static const Item PAUSED[] = {ITEM_RESUME, ITEM_RESTART, ITEM_EFFECTS, ITEM_MUSIC, ITEM_EXIT};
 
 Menu front_menu(const Front *f) {
-    if (f->screen == SCREEN_WELCOME) return (Menu){WELCOME, sizeof WELCOME / sizeof *WELCOME};
+    if (f->screen == SCREEN_WELCOME) {
+        int count = sizeof WELCOME / sizeof *WELCOME;
+        return (Menu){WELCOME, f->no_quit ? count - 1 : count}; /* Quit is last */
+    }
     if (f->screen == SCREEN_PAUSED) return (Menu){PAUSED, sizeof PAUSED / sizeof *PAUSED};
     return (Menu){NULL, 0};
 }
@@ -196,7 +199,7 @@ void front_nav(Front *f, Nav nav) {
         break;
     case NAV_BACK:
         if (f->screen == SCREEN_PAUSED) show(f, SCREEN_PLAYING);
-        else f->quit = true;
+        else f->quit = !f->no_quit;
         break;
     default: break;
     }

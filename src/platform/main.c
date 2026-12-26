@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __EMSCRIPTEN__
+#include "platform/web.h"
 #include <emscripten.h>
 #endif
 
@@ -32,7 +33,7 @@ static struct {
     Recorder recorder;
     uint64_t last_counter;
     int ticks;
-    bool running, failed;
+    bool started, running, failed;
     struct {
         uint64_t since;
         int frames, ticks;
@@ -65,17 +66,27 @@ static bool save_ppm(const char *path, int width, int height) {
 /* Brings the window and the sound in line with the settings, and saves them. */
 static void apply_settings(void) {
     const Store *s = &app.front.store;
+#ifdef __EMSCRIPTEN__
+    if (web_is_fullscreen() != s->fullscreen) web_set_fullscreen(s->fullscreen);
+#else
     bool on = SDL_GetWindowFlags(app.window) & SDL_WINDOW_FULLSCREEN_DESKTOP;
     if (on != s->fullscreen)
         SDL_SetWindowFullscreen(app.window, on ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+#endif
     audio_volumes(s->effects, s->music);
     if (app.store_path && !store_save(s, app.store_path))
         SDL_Log("Cannot write %s", app.store_path);
+#ifdef __EMSCRIPTEN__
+    if (app.store_path) web_keep_file(app.store_path);
+#endif
     app.front.changed = false;
 }
 
 static void handle_events(void) {
     SDL_Event e;
+#ifdef __EMSCRIPTEN__
+    app.front.store.fullscreen = web_is_fullscreen();
+#endif
     while (SDL_PollEvent(&e)) {
         bool typing = app.front.screen == SCREEN_INITIALS;
         if (e.type == SDL_QUIT) app.running = false;
@@ -90,6 +101,10 @@ static void handle_events(void) {
         }
         front_nav(&app.front, input_nav(&e, typing));
     }
+#ifdef __EMSCRIPTEN__
+    for (Nav nav; (nav = web_touch_nav(front_plays(&app.front))) != NAV_NONE;)
+        front_nav(&app.front, nav);
+#endif
     if (app.front.changed) apply_settings();
     if (app.front.quit) app.running = false;
 }
@@ -119,6 +134,9 @@ static int wanted_tune(const Front *f) {
 static void tick(void) {
     Front *f = &app.front;
     unsigned buttons = input_buttons();
+#ifdef __EMSCRIPTEN__
+    buttons |= web_touch_buttons();
+#endif
     bool plays = front_plays(f);
     if (plays) {
         if (app.options.replay && !replay_next(&app.replay, &buttons)) {
@@ -131,6 +149,21 @@ static void tick(void) {
     audio_update(plays ? &f->game : NULL);
     audio_tune(wanted_tune(f));
     app.ticks++;
+}
+
+static void stop(void) {
+    if (app.started) {
+        feedback_shutdown();
+        batch_shutdown();
+        audio_shutdown();
+    }
+    if (!recorder_close(&app.recorder)) app.failed = true;
+    replay_free(&app.replay);
+    input_shutdown();
+    SDL_free(app.store_path);
+    if (app.context) SDL_GL_DeleteContext(app.context);
+    if (app.window) SDL_DestroyWindow(app.window);
+    SDL_Quit();
 }
 
 static void frame(void) {
@@ -161,6 +194,16 @@ static void frame(void) {
     SDL_GL_SwapWindow(app.window);
 }
 
+#ifdef __EMSCRIPTEN__
+static void web_frame(void) {
+    frame();
+    if (app.running) return;
+    emscripten_cancel_main_loop();
+    stop();
+    emscripten_force_exit(app.failed); /* tells the page */
+}
+#endif
+
 static void load_store(void) {
     char *folder = SDL_GetPrefPath("", "breeze2k");
     if (folder) {
@@ -169,6 +212,9 @@ static void load_store(void) {
         if (app.store_path) SDL_snprintf(app.store_path, size, "%sbreeze2k.txt", folder);
         SDL_free(folder);
     }
+#ifdef __EMSCRIPTEN__
+    if (app.store_path) web_restore_file(app.store_path);
+#endif
     if (app.store_path) store_load(&app.front.store, app.store_path);
     else store_defaults(&app.front.store);
 }
@@ -178,6 +224,10 @@ static bool start(void) {
     /* Replays and captures neither depend on the player's settings nor change them. */
     if (o->replay || o->screenshot) store_defaults(&app.front.store);
     else load_store();
+#ifdef __EMSCRIPTEN__
+    app.front.store.fullscreen = false; /* browsers want to be asked each time */
+    app.front.no_quit = true;
+#endif
     if (o->fullscreen) app.front.store.fullscreen = true;
     if (o->difficulty >= 0) app.front.store.difficulty = (Difficulty)o->difficulty;
     front_init(&app.front);
@@ -229,7 +279,9 @@ static bool create_window(void) {
     if (!gl_load()) return false;
     SDL_Log("%s, %s", (const char *)gl.GetString(GL_RENDERER),
             (const char *)gl.GetString(GL_VERSION));
+#ifndef __EMSCRIPTEN__ /* where frames always follow the display */
     SDL_GL_SetSwapInterval(app.options.vsync && !app.options.screenshot ? 1 : 0);
+#endif
     return art_init() && feedback_init();
 }
 
@@ -240,28 +292,21 @@ int main(int argc, char **argv) {
         SDL_Log("Cannot start SDL: %s", SDL_GetError());
         return 1;
     }
-    if (start() && create_window()) {
-        app.running = true;
+    app.started = app.running = start() && create_window();
+    app.failed = !app.started;
+    if (app.started) {
         if (!app.options.screenshot) audio_init();
         audio_volumes(app.front.store.effects, app.front.store.music);
         app.last_counter = app.stats.since = SDL_GetPerformanceCounter();
 #ifdef __EMSCRIPTEN__
-        emscripten_set_main_loop(frame, 0, 1);
-#else
-        while (app.running) frame();
+        web_watch_visibility();
+        emscripten_set_main_loop(web_frame, 0, true); /* does not return */
 #endif
-        feedback_shutdown();
-        batch_shutdown();
-        audio_shutdown();
-    } else {
-        app.failed = true;
+        while (app.running) frame();
     }
-    if (!recorder_close(&app.recorder)) app.failed = true;
-    replay_free(&app.replay);
-    input_shutdown();
-    SDL_free(app.store_path);
-    if (app.context) SDL_GL_DeleteContext(app.context);
-    if (app.window) SDL_DestroyWindow(app.window);
-    SDL_Quit();
+    stop();
+#ifdef __EMSCRIPTEN__
+    emscripten_force_exit(app.failed);
+#endif
     return app.failed;
 }

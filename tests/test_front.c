@@ -141,6 +141,21 @@ static void practice_does_not_count(void) {
     CHECK(!front.changed);
 }
 
+static void browsers_have_no_quit(void) {
+    begin();
+    int items = front_menu(&front).count;
+    front.no_quit = true;
+    CHECK_EQ(front_menu(&front).count, items - 1);
+    front_nav(&front, NAV_BACK);
+    CHECK(!front.quit);
+    front_nav(&front, NAV_UP); /* wraps to the last item */
+    front_nav(&front, NAV_ACCEPT);
+    CHECK(!front.quit);
+    front.no_quit = false;
+    front_nav(&front, NAV_BACK);
+    CHECK(front.quit);
+}
+
 static void any_input_is_safe(void) {
     begin();
     uint32_t random = 1;
@@ -164,6 +179,7 @@ int main(void) {
     file_round_trip();
     pausing_stops_the_game();
     practice_does_not_count();
+    browsers_have_no_quit();
     any_input_is_safe();
     return test_failures != 0;
 }
