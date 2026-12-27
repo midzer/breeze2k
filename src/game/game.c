@@ -274,7 +274,7 @@ static void object_tick(Game *g, Object *o, unsigned buttons) {
     case KIND_SPLASH: bullet_tick(g, o); break;
     case KIND_CLAW: claw_tick(g, o, buttons); break;
     case KIND_CLAW_REZ: claw_rez_tick(g, o, buttons); break;
-    case KIND_CLAW_ZOOM1: claw_zoom1_tick(g, o); break;
+    case KIND_CLAW_ZOOM1: claw_zoom1_tick(g, o, buttons); break;
     case KIND_CLAW_ZOOM2: claw_zoom2_tick(g, o); break;
     case KIND_DROID: droid_tick(g, o); break;
     case KIND_POWERUP: powerup_tick(g, o); break;

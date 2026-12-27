@@ -152,9 +152,9 @@ if(BUILD_TESTING)
   add_test(NAME warp_hard COMMAND test_warp 1 2)
   # Recorded games must keep ending the same way; see tests/test_game.c.
   set(REPLAYS
-    start f5c1856b
-    middle 797dad71
-    late cc34ba9c
+    start e196ca01
+    middle 33190179
+    late 74ca7702
     gates 12140847
     tunnel 01746a2d
     rings b54a161c)

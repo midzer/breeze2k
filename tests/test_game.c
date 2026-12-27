@@ -109,6 +109,29 @@ static void idle_player_loses(void) {
     CHECK_EQ(game.state, STATE_GAME_OVER);
 }
 
+/* Flying down the web, the claw steers and fires but cannot start a jump. */
+static void claw_obeys_while_leaving(void) {
+    static const unsigned STEER[] = {BUTTON_LEFT, BUTTON_RIGHT};
+    for (int i = 0; i < 2; i++) {
+        game_start(&game, 0, difficulty);
+        while (game.state != STATE_PLAY) game_tick(&game, 0);
+        game.jump_enabled = true;
+        game_begin_exit(&game);
+        const Object *claw = &game.objects[game.claw];
+        int lane = claw->lane, shots = game.player_shots;
+        bool fired = false, moved = false;
+        while (claw->kind == KIND_CLAW_ZOOM1) {
+            game_tick(&game, STEER[i] | BUTTON_FIRE | BUTTON_JUMP);
+            CHECK_EQ(game.jump_speed, 0);
+            fired |= game.player_shots < shots;
+            moved |= claw->lane != lane; /* may come full circle */
+        }
+        CHECK_EQ(claw->kind, KIND_CLAW_ZOOM2);
+        CHECK(moved);
+        CHECK(fired);
+    }
+}
+
 static void scores_follow_the_table(void) {
     static const unsigned EXPECTED[][2] = {{4, 250}, {5, 500}, {6, 750}, {12, 2000}, {13, 5000}};
     for (int i = 0; i < 5; i++) {
@@ -215,6 +238,7 @@ int main(int argc, char **argv) {
     scores_follow_the_table();
     replays_repeat_the_input();
     idle_player_loses();
+    claw_obeys_while_leaving();
     equal_input_gives_equal_results();
     last_levels_lead_to_victory();
     return test_failures != 0;

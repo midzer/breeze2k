@@ -121,7 +121,8 @@ void claw_rez_tick(Game *g, Object *o, unsigned buttons) {
     else claw_tick(g, o, buttons);
 }
 
-void claw_zoom1_tick(Game *g, Object *o) {
+/* `czoom1`: still steers and fires while on the web, to get past the spikes. */
+void claw_zoom1_tick(Game *g, Object *o, unsigned buttons) {
     g->engine_pitch++;
     o->z += g->zoom_speed;
     if (whole(o->z) >= Z_BACK) {
@@ -130,6 +131,8 @@ void claw_zoom1_tick(Game *g, Object *o) {
         o->depth_gap = 0;
         o->hue |= 8;
         g->claw_dash = 0;
+    } else {
+        claw_tick(g, o, buttons);
     }
 }
 

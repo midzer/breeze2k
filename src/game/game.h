@@ -331,7 +331,7 @@ void objects_settle(Game *g); /* removes and transforms after each tick */
 void claw_add(Game *g);
 void claw_tick(Game *g, Object *o, unsigned buttons);
 void claw_rez_tick(Game *g, Object *o, unsigned buttons);
-void claw_zoom1_tick(Game *g, Object *o);
+void claw_zoom1_tick(Game *g, Object *o, unsigned buttons);
 void claw_zoom2_tick(Game *g, Object *o);
 void claw_zap(Game *g); /* hit by a shot or electricity */
 void droid_add(Game *g);
